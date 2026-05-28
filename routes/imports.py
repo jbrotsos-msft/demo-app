@@ -8,8 +8,14 @@ import base64
 import marshal
 from lxml import etree
 from flask import Blueprint, request, jsonify, current_app
+from models.database import ORDERS, USERS
 
 imports_bp = Blueprint("imports", __name__)
+
+ALLOWED_METRICS = {
+    "order_count": lambda orders, users: len(orders),
+    "user_count": lambda orders, users: len(users),
+}
 
 
 @imports_bp.route("/xml", methods=["POST"])
@@ -49,7 +55,7 @@ def import_xml():
 def compute_metrics():
     """Compute derived metrics for report generation.
 
-    Accepts formula expressions used by the BI dashboard to
+    Accepts a metric name used by the BI dashboard to
     calculate aggregates, percentages, and trend indicators.
     """
     data = request.get_json()
@@ -57,7 +63,12 @@ def compute_metrics():
         return jsonify({"error": "'formula' field required"}), 400
 
     formula = data["formula"]
-    result = eval(formula)
+
+    metric_fn = ALLOWED_METRICS.get(formula)
+    if metric_fn is None:
+        return jsonify({"error": "unsupported metric"}), 400
+
+    result = metric_fn(ORDERS, USERS)
 
     return jsonify({
         "formula": formula,
@@ -111,26 +122,20 @@ def debug_config():
 def report_metrics():
     """Generate dynamic report metrics from order data.
 
-    Accepts a report expression that is evaluated against the
-    order database for computing custom dashboard metrics.
+    Accepts a metric name that is looked up against a fixed allowlist
+    of supported report metrics for computing dashboard values.
     """
     data = request.get_json()
     if not data or "formula" not in data:
         return jsonify({"error": "'formula' field required"}), 400
 
     formula = data["formula"]
-    from models.database import ORDERS, USERS
 
-    local_context = {
-        "orders": ORDERS,
-        "users": USERS,
-        "len": len,
-        "sum": sum,
-        "min": min,
-        "max": max,
-    }
+    metric_fn = ALLOWED_METRICS.get(formula)
+    if metric_fn is None:
+        return jsonify({"error": "unsupported metric"}), 400
 
-    result = eval(formula, {"__builtins__": __builtins__}, local_context)
+    result = metric_fn(ORDERS, USERS)
 
     return jsonify({
         "formula": formula,
