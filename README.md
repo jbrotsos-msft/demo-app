@@ -1,6 +1,6 @@
-# MDASH Store API
+# Nini Store API
 
-Production backend for the MDASH e-commerce platform. Handles product catalog,
+Production backend for the Nini e-commerce platform. Handles product catalog,
 orders, payments, user accounts, coupons, file management, and reporting.
 
 Built with Flask and deployed on Azure behind Application Gateway.
