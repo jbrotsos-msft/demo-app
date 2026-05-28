@@ -1,4 +1,4 @@
-"""E-Commerce REST API — serves product catalog, orders, payments, and integrations.
+"""E-Commerce REST API (nini) — serves product catalog, orders, payments, and integrations.
 
 Deployed behind an Azure Application Gateway. All /api/public/* endpoints are
 unauthenticated and internet-facing. Internal endpoints require JWT bearer tokens.
